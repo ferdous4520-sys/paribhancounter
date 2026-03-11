@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>পরিবহন কাউন্টার রেজিস্ট্রার</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Hind Siliguri', sans-serif; }
+        .active-row { background-color: #f0fdf4 !important; border-left: 6px solid #16a34a !important; }
+        .menu-hidden { display: none; }
+        /* মেনু স্ক্রল করার স্টাইল */
+        #settings-menu {
+            max-height: 85vh;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #4f46e5 #f1f5f9;
+        }
+        #settings-menu::-webkit-scrollbar { width: 4px; }
+        #settings-menu::-webkit-scrollbar-thumb { background: #4f46e5; border-radius: 10px; }
+        @media print { .no-print { display: none !important; } }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+    <div id="login-box" class="flex items-center justify-center min-h-screen no-print p-4">
+        <div class="bg-white p-8 md:p-12 rounded-[40px] shadow-2xl w-full max-w-md text-center border-b-8 border-indigo-600">
+            <h2 class="text-3xl font-bold mb-6 text-indigo-900">কাউন্টার রেজিস্ট্রার</h2>
+            <p class="text-gray-400 text-xs mb-8 uppercase tracking-widest">ম্যানেজার প্যানেল</p>
+            <button onclick="authManager()" class="w-full bg-indigo-600 text-white py-4 rounded-2xl font-bold shadow-lg hover:bg-indigo-700 transition transform active:scale-95">প্রবেশ করুন</button>
+        </div>
+    </div>
+
+    <div id="app-content" class="hidden">
+        <header class="bg-indigo-900 text-white p-4 sticky top-0 z-50 shadow-md no-print">
+            <div class="max-w-[1400px] mx-auto grid grid-cols-3 items-center">
+                
+                <div class="relative justify-self-start">
+                    <button onclick="toggleMenu()" class="p-2 hover:bg-indigo-800 rounded-xl transition flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                    
+                    <div id="settings-menu" class="menu-hidden absolute left-0 mt-3 w-80 bg-white rounded-3xl shadow-2xl border p-6 text-gray-800 z-50">
+                        <h3 class="font-bold text-[10px] text-indigo-600 uppercase mb-3 tracking-widest border-b pb-1">রিপোর্ট ও ব্যাকআপ</h3>
+                        <div class="flex gap-2 mb-6">
+                            <button onclick="exportToExcel()" class="w-full bg-emerald-100 text-emerald-700 py-2 rounded-xl text-[10px] font-bold border border-emerald-200">📥 EXCEL</button>
+                            <button onclick="window.print()" class="bg-slate-800 text-white px-4 py-2 rounded-xl text-[10px] font-bold">PRINT</button>
+                        </div>
+                        
+                        <h3 class="font-bold text-[10px] text-slate-400 uppercase mb-3 tracking-widest border-b pb-1">ফিল্টার</h3>
+                        <input type="date" id="fromDate" class="w-full p-2 border rounded-xl text-xs mb-2 outline-none">
+                        <input type="date" id="toDate" class="w-full p-2 border rounded-xl text-xs mb-4 outline-none">
+                        <button onclick="loadTickets(); toggleMenu();" class="w-full bg-indigo-600 text-white py-2 rounded-xl text-[10px] font-bold mb-6">ফিল্টার করুন</button>
+
+                        <h3 class="font-bold text-[10px] text-orange-600 uppercase mb-2 tracking-widest border-b pb-1">গাড়ি সেটিংস</h3>
+                        <div class="space-y-2 mb-4">
+                            <div class="flex gap-1">
+                                <input type="text" id="newBus" placeholder="গাড়ির নাম" class="flex-1 p-2 text-xs border rounded-lg outline-none">
+                                <button onclick="addBus()" class="bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-[10px] font-bold">যোগ</button>
+                            </div>
+                            <div id="busList" class="space-y-1 max-h-32 overflow-y-auto border-l-2 border-indigo-100 pl-2"></div>
+                        </div>
+                        
+                        <h3 class="font-bold text-[10px] text-emerald-600 uppercase mb-2 tracking-widest border-b pb-1">রুট সেটিংস</h3>
+                        <div class="space-y-2 mb-6">
+                            <input type="text" id="newRoute" placeholder="রুটের নাম" class="w-full p-2 text-xs border rounded-lg outline-none">
+                            <div class="flex gap-1">
+                                <input type="number" id="newFare" placeholder="ভাড়া" class="flex-1 p-2 text-xs border rounded-lg outline-none">
+                                <button onclick="addRoute()" class="bg-emerald-600 text-white px-4 py-1.5 rounded-lg text-[10px] font-bold">যোগ</button>
+                            </div>
+                            <div id="routeList" class="space-y-1 max-h-32 overflow-y-auto border-l-2 border-emerald-100 pl-2"></div>
+                        </div>
+                        
+                        <button onclick="setupSecurity()" class="w-full bg-slate-100 text-slate-700 py-2 rounded-xl text-[10px] font-bold">🔒 পিন পরিবর্তন</button>
+                        <button onclick="location.reload()" class="w-full text-red-500 text-[10px] font-bold mt-4 pt-2 border-t text-center">LOGOUT</button>
+                    </div>
+                </div>
+
+                <h1 class="text-xs md:text-xl font-bold text-center whitespace-nowrap">পরিবহন কাউন্টার রেজিস্ট্রার</h1>
+                <div class="justify-self-end text-[10px] font-mono text-indigo-300">LIVE</div>
+            </div>
+        </header>
+
+        <main class="max-w-[1400px] mx-auto p-4 lg:p-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                
+                <div class="lg:col-span-4 no-print">
+                    <section class="bg-white p-6 md:p-8 rounded-[32px] shadow-xl border-t-8 border-indigo-600">
+                        <h2 class="font-bold text-xl mb-6 text-indigo-900 border-b pb-2">🎟️ টিকিট এন্ট্রি</h2>
+                        <form id="entryForm" class="space-y-4">
+                            <input type="text" id="pName" placeholder="যাত্রীর নাম" class="w-full p-3 border rounded-2xl outline-none" required>
+                            <input type="tel" id="pPhone" placeholder="মোবাইল নম্বর" class="w-full p-3 border rounded-2xl outline-none" required>
+                            <div class="grid grid-cols-2 gap-3">
+                                <select id="busSelect" class="p-3 border rounded-2xl bg-indigo-50 font-bold outline-none" required><option value="">গাড়ি</option></select>
+                                <select id="routeSelect" onchange="calculateFare()" class="p-3 border rounded-2xl bg-amber-50 font-bold outline-none" required><option value="">রুট</option></select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <input type="date" id="jDate" class="p-3 border rounded-2xl text-xs outline-none" required>
+                                <input type="time" id="jTime" class="p-3 border rounded-2xl text-xs outline-none" required>
+                            </div>
+                            <input type="text" id="sNo" oninput="calculateFare()" placeholder="সিট (A1, A2)" class="w-full p-3 border rounded-2xl font-bold uppercase outline-none" required>
+                            <div class="bg-indigo-900 p-4 rounded-2xl flex justify-between items-center text-white">
+                                <span class="text-xs font-bold opacity-70 uppercase">Total:</span>
+                                <input type="number" id="fareAmt" class="text-2xl font-black bg-transparent outline-none text-right w-32" readonly value="0">
+                            </div>
+                            <button type="submit" class="w-full bg-emerald-600 text-white py-4 rounded-2xl font-bold shadow-lg hover:bg-emerald-700 transition">বুকিং সেভ করুন</button>
+                        </form>
+                    </section>
+                </div>
+
+                <div class="lg:col-span-8">
+                    <section class="bg-white p-6 rounded-[32px] shadow-xl overflow-hidden">
+                        <h2 class="font-bold text-xl text-slate-800 mb-6 uppercase tracking-tighter border-l-4 border-indigo-900 pl-3">Trip Reports</h2>
+                        <div class="overflow-x-auto rounded-2xl border">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-indigo-900 text-white">
+                                    <tr>
+                                        <th class="p-4">যাত্রী</th>
+                                        <th class="p-4">গাড়ি ও রুট</th>
+                                        <th class="p-4 text-center">সময়</th>
+                                        <th class="p-4 text-right">ভাড়া</th>
+                                        <th class="p-4 text-center no-print">রিমুভ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableBody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4 mt-8 no-print">
+                            <div class="bg-indigo-50 p-6 rounded-3xl text-center"><p class="text-[10px] font-bold text-indigo-400">TOTAL SEATS</p><h4 id="totalSeats" class="text-3xl font-black text-indigo-900">0</h4></div>
+                            <div class="bg-emerald-50 p-6 rounded-3xl text-center"><p class="text-[10px] font-bold text-emerald-400">TOTAL CASH</p><h4 id="totalCash" class="text-3xl font-black text-emerald-900">৳০</h4></div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyA2oK-oWqxP0PS8KKrQ66_L6xW92RzVlS0",
+            authDomain: "ferdous-paribhantrans.firebaseapp.com",
+            databaseURL: "https://ferdous-paribhantransport-default-rtdb.firebaseio.com",
+            projectId: "ferdous-paribhantrans",
+            storageBucket: "ferdous-paribhantrans.appspot.com",
+            messagingSenderId: "564039294176",
+            appId: "1:564039294176:web:f01d3e110c710488663806"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        function loadBuses() {
+            db.ref('settings/buses/').on('value', snap => {
+                const s = document.getElementById('busSelect');
+                const list = document.getElementById('busList');
+                s.innerHTML = '<option value="">গাড়ি</option>';
+                list.innerHTML = '';
+                snap.forEach(c => {
+                    const name = c.val(); const id = c.key;
+                    s.innerHTML += `<option value="${name}">${name}</option>`;
+                    list.innerHTML += `<div class="flex justify-between items-center text-[10px] bg-slate-50 p-1.5 rounded mb-1"><span>${name}</span><button onclick="delBus('${id}')" class="text-red-500 p-1">🗑️</button></div>`;
+                });
+            });
+        }
+
+        function loadRoutes() {
+            db.ref('settings/routes/').on('value', snap => {
+                const s = document.getElementById('routeSelect');
+                const list = document.getElementById('routeList');
+                s.innerHTML = '<option value="">রুট</option>';
+                list.innerHTML = '';
+                routeFares = {};
+                snap.forEach(c => {
+                    const d = c.val(); const id = c.key;
+                    routeFares[d.name] = d.fare;
+                    s.innerHTML += `<option value="${d.name}">${d.name}</option>`;
+                    list.innerHTML += `<div class="flex justify-between items-center text-[10px] bg-slate-50 p-1.5 rounded mb-1"><span>${d.name} (৳${d.fare})</span><button onclick="delRoute('${id}')" class="text-red-500 p-1">🗑️</button></div>`;
+                });
+            });
+        }
+
+        function delBus(id) { if(confirm('গাড়িটি ডিলিট করবেন?')) db.ref('settings/buses/'+id).remove(); }
+        function delRoute(id) { if(confirm('রুটটি ডিলিট করবেন?')) db.ref('settings/routes/'+id).remove(); }
+        function addBus() { const b = document.getElementById('newBus').value.trim(); if(b) db.ref('settings/buses/').push(b).then(()=>document.getElementById('newBus').value=''); }
+        function addRoute() { const n = document.getElementById('newRoute').value.trim(); const f = document.getElementById('newFare').value.trim(); if(n&&f) db.ref('settings/routes/').push({name:n, fare:f}).then(()=>{document.getElementById('newRoute').value=''; document.getElementById('newFare').value='';}); }
+
+        function toggleMenu() { document.getElementById('settings-menu').classList.toggle('menu-hidden'); }
+        function setupSecurity() { let p = prompt("৪ সংখ্যার পিন দিন:"); if(p) localStorage.setItem('appPin', p); }
+        function authManager() { const saved = localStorage.getItem('appPin'); if(saved) { if(prompt("পিন দিন:") === saved) enterApp(); else alert("ভুল!"); } else enterApp(); }
+        function enterApp() { document.getElementById('login-box').classList.add('hidden'); document.getElementById('app-content').classList.remove('hidden'); loadBuses(); loadRoutes(); loadTickets(); }
+
+        let routeFares = {};
+        function calculateFare() {
+            const r = document.getElementById('routeSelect').value;
+            const s = document.getElementById('sNo').value;
+            if(r && s && routeFares[r]) {
+                const count = s.split(',').filter(x => x.trim() !== "").length;
+                document.getElementById('fareAmt').value = count * routeFares[r];
+            } else document.getElementById('fareAmt').value = 0;
+        }
+
+        document.getElementById('entryForm').onsubmit = function(e) {
+            e.preventDefault();
+            const bus = document.getElementById('busSelect').value;
+            const ticket = {
+                name: document.getElementById('pName').value,
+                phone: document.getElementById('pPhone').value,
+                route: document.getElementById('routeSelect').value,
+                date: document.getElementById('jDate').value,
+                time: document.getElementById('jTime').value,
+                seat: document.getElementById('sNo').value,
+                amount: parseFloat(document.getElementById('fareAmt').value)
+            };
+            db.ref('tickets/' + bus).push(ticket).then(() => { this.reset(); alert('টিকিট সেভ হয়েছে!'); });
+        };
+
+        function loadTickets() {
+            db.ref('tickets/').on('value', snap => {
+                const body = document.getElementById('tableBody'); body.innerHTML = '';
+                let tS = 0, tC = 0;
+                snap.forEach(busFolder => {
+                    busFolder.forEach(tDoc => {
+                        const t = tDoc.val(); const id = tDoc.key; const busName = busFolder.key;
+                        const count = t.seat.split(',').filter(s => s.trim() !== "").length;
+                        tS += count; tC += t.amount;
+                        body.innerHTML += `<tr>
+                            <td class="p-4 font-bold text-slate-800">${t.name}<br><span class="text-[9px] text-blue-500">${t.phone}</span></td>
+                            <td class="p-4">${busName}<br><span class="text-[9px] font-bold text-indigo-600">${t.route} (${t.seat})</span></td>
+                            <td class="p-4 text-center text-[10px]">${t.date}<br>${t.time}</td>
+                            <td class="p-4 text-right font-black text-emerald-600">৳${t.amount}</td>
+                            <td class="p-4 text-center no-print"><button onclick="delT('${busName}','${id}')" class="text-red-300">🗑️</button></td>
+                        </tr>`;
+                    });
+                });
+                document.getElementById('totalSeats').innerText = tS;
+                document.getElementById('totalCash').innerText = '৳' + tC.toLocaleString();
+            });
+        }
+
+        function delT(b, i) { if(confirm('টিকিট ডিলিট করবেন?')) db.ref('tickets/'+b+'/'+i).remove(); }
+        function exportToExcel() { /* আগের কোড */ }
+    </script>
+</body>
+</html>
