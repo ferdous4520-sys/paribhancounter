@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>স্মার্ট সুপারশপ</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background-color: #f4f7f6; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .navbar { background-color: #009688; }
+        .navbar-brand, .nav-link { color: white !important; font-weight: bold; }
+        .hero-section { background: linear-gradient(rgba(0, 150, 136, 0.8), rgba(0, 150, 136, 0.8)), url('https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=80') center/cover; color: white; padding: 60px 0; text-align: center; }
+        .product-card { border: none; border-radius: 12px; transition: transform 0.3s; }
+        .product-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        .product-img { height: 180px; object-fit: cover; border-top-left-radius: 12px; border-top-right-radius: 12px; }
+        .btn-add-cart { background-color: #ff9800; color: white; border: none; font-weight: bold; border-radius: 8px; }
+        .cart-badge { background-color: #dc3545; font-size: 0.8rem; }
+        #admin-panel { display: none; background: white; border-radius: 12px; border-left: 5px solid #dc3545; }
+        .category-btn { margin: 5px; border-radius: 20px; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg sticky-top shadow-sm">
+        <div class="container">
+            <a class="navbar-brand" href="#"><i class="fas fa-shopping-basket"></i> স্মার্ট সুপারশপ</a>
+            <button class="btn btn-light position-relative" data-bs-toggle="modal" data-bs-target="#cartModal" onclick="window.renderCart()">
+                <i class="fas fa-shopping-cart text-success"></i> কার্ট
+                <span id="cart-count" class="position-absolute top-0 start-100 translate-middle badge rounded-pill cart-badge">0</span>
+            </button>
+        </div>
+    </nav>
+
+    <div class="hero-section shadow-sm mb-4">
+        <div class="container">
+            <h1 class="display-4 fw-bold">ঘরের বাজার এখন অনলাইনে</h1>
+            <p class="lead">ঢাকা শহরের ভেতরে দ্রুততম ডেলিভারি সার্ভিস</p>
+        </div>
+    </div>
+
+    <div class="container mb-5">
+        <div id="admin-panel" class="p-4 shadow mb-5">
+            <h4 class="text-danger mb-4"><i class="fas fa-book"></i> অ্যাডমিন প্যানেল (হিসাব বহি)</h4>
+            
+            <ul class="nav nav-tabs" id="adminTabs">
+                <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#addProductTab">পণ্য যোগ</a></li>
+                <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#ordersTab">অর্ডার ও ইনভয়েস</a></li>
+            </ul>
+
+            <div class="tab-content mt-3">
+                <div class="tab-pane fade show active" id="addProductTab">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-md-2"><input type="text" id="pName" class="form-control" placeholder="পণ্যের নাম"></div>
+                        <div class="col-md-2">
+                            <select id="pCategory" class="form-select">
+                                <option value="চাল ও ডাল">চাল ও ডাল</option>
+                                <option value="তেল ও মশলা">তেল ও মশলা</option>
+                                <option value="তাজা বাজার">তাজা বাজার</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2"><input type="number" id="pPrice" class="form-control" placeholder="দাম (৳)"></div>
+                        <div class="col-md-4 border p-2 rounded bg-light">
+                            <small class="fw-bold">ছবির ফাইল দিন:</small>
+                            <input type="file" id="pImgFile" class="form-control form-control-sm mb-1" accept="image/*">
+                            <small class="text-muted">অথবা লিংক দিন: <input type="text" id="pImgUrl" class="border-0 border-bottom bg-transparent" placeholder="http://..."></small>
+                        </div>
+                        <div class="col-md-2"><button id="addBtn" onclick="window.addProduct()" class="btn btn-danger w-100 h-100"><i class="fas fa-plus"></i> যোগ করুন</button></div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="ordersTab">
+                    <div class="table-responsive">
+                        <table class="table table-bordered mt-2">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>তারিখ</th>
+                                    <th>কাস্টমার ও ঠিকানা</th>
+                                    <th>অর্ডার লিস্ট</th>
+                                    <th>সর্বমোট বিল</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-orders-list"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mb-4">
+            <button class="btn btn-outline-success category-btn" onclick="window.filterProducts('সব')">সব পণ্য</button>
+            <button class="btn btn-outline-success category-btn" onclick="window.filterProducts('চাল ও ডাল')">চাল ও ডাল</button>
+            <button class="btn btn-outline-success category-btn" onclick="window.filterProducts('তেল ও মশলা')">তেল ও মশলা</button>
+            <button class="btn btn-outline-success category-btn" onclick="window.filterProducts('তাজা বাজার')">তাজা বাজার</button>
+        </div>
+
+        <div class="row g-4" id="product-container">
+            <div class="col-12 text-center text-muted">লোড হচ্ছে...</div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="cartModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title"><i class="fas fa-shopping-cart"></i> আপনার কার্ট ও চেকআউট</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body row">
+                    <div class="col-md-6 border-end">
+                        <table class="table text-center align-middle"><tbody id="cart-items"></tbody></table>
+                        <h5 class="text-end fw-bold text-success">সর্বমোট: ৳<span id="total-price">0</span></h5>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="fw-bold mb-3">ডেলিভারি তথ্য দিন</h6>
+                        <input type="text" id="cName" class="form-control mb-2" placeholder="আপনার নাম">
+                        <input type="text" id="cPhone" class="form-control mb-2" placeholder="মোবাইল নম্বর">
+                        <select id="cZone" class="form-select mb-2">
+                            <option value="">এলাকা নির্বাচন করুন</option>
+                            <option value="মিরপুর">মিরপুর</option>
+                            <option value="উত্তরা">উত্তরা</option>
+                            <option value="ধানমন্ডি">ধানমন্ডি</option>
+                        </select>
+                        <textarea id="cAddress" class="form-control mb-2" placeholder="পূর্ণাঙ্গ ঠিকানা" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-success fw-bold w-100" onclick="window.submitOrder()">অর্ডার কনফার্ম করুন</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, onSnapshot, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        // স্টোরেজ ইমপোর্ট করা হলো
+        import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDJ34Lzpjz6VxkKy-Fm28kMh0ii-Bi_Xjs",
+            authDomain: "smart-shop-service.firebaseapp.com",
+            projectId: "smart-shop-service",
+            storageBucket: "smart-shop-service.firebasestorage.app",
+            messagingSenderId: "677060115675",
+            appId: "1:677060115675:web:ba26424f2cb2d2745660fe",
+            measurementId: "G-FRL1NCGKGK"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const storage = getStorage(app); // স্টোরেজ ইনিশিয়ালাইজ
+
+        let products = [];
+        let cart = JSON.parse(localStorage.getItem('smartCart')) || [];
+        let currentFilter = 'সব';
+
+        function updateCartCount() { document.getElementById('cart-count').innerText = cart.length; }
+        updateCartCount();
+
+        onSnapshot(collection(db, "products"), (snapshot) => {
+            products = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            window.renderProducts(currentFilter);
+        });
+
+        const q = query(collection(db, "orders"), orderBy("timestamp", "desc"));
+        onSnapshot(q, (snapshot) => {
+            const orders = snapshot.docs.map(doc => doc.data());
+            document.getElementById('admin-orders-list').innerHTML = orders.map(order => `
+                <tr>
+                    <td>${order.timestamp ? new Date(order.timestamp.toDate()).toLocaleDateString('bn-BD') : 'নতুন'}</td>
+                    <td><strong>${order.name}</strong><br>${order.phone}<br>${order.zone}, ${order.address}</td>
+                    <td>${order.cart.map(item => `<span class="badge bg-secondary">${item.name}</span>`).join(' ')}</td>
+                    <td class="text-danger fw-bold">৳${order.total}</td>
+                </tr>
+            `).join('');
+        });
+
+        // পণ্য এবং ছবি যোগ করার লজিক
+        window.addProduct = async () => {
+            let name = document.getElementById('pName').value;
+            let category = document.getElementById('pCategory').value;
+            let price = Number(document.getElementById('pPrice').value);
+            let fileInput = document.getElementById('pImgFile').files[0];
+            let urlInput = document.getElementById('pImgUrl').value;
+            let addBtn = document.getElementById('addBtn');
+
+            if(!name || !price) return alert("নাম এবং দাম দিন!");
+
+            try {
+                addBtn.innerHTML = "আপলোড হচ্ছে...";
+                addBtn.disabled = true;
+
+                let imgUrl = "https://via.placeholder.com/300x180?text=No+Image";
+
+                // যদি ফাইল সিলেক্ট করা থাকে, তবে স্টোরেজে আপলোড হবে
+                if (fileInput) {
+                    const storageRef = ref(storage, 'products/' + Date.now() + '_' + fileInput.name);
+                    await uploadBytes(storageRef, fileInput);
+                    imgUrl = await getDownloadURL(storageRef); // আপলোড শেষে লিংক নিয়ে আসা
+                } 
+                // ফাইল না থাকলে যদি লিংক দেওয়া থাকে
+                else if (urlInput) {
+                    imgUrl = urlInput;
+                }
+
+                // ডাটাবেজে সেভ করা
+                await addDoc(collection(db, "products"), { name, category, price, img: imgUrl });
+                alert("পণ্য সফলভাবে ডাটাবেজে যোগ হয়েছে!");
+
+                document.getElementById('pName').value = '';
+                document.getElementById('pPrice').value = '';
+                document.getElementById('pImgFile').value = '';
+                document.getElementById('pImgUrl').value = '';
+
+            } catch (e) {
+                console.error(e);
+                alert("ছবি আপলোড বা সেভ করতে সমস্যা হয়েছে! ফায়ারবেস Storage Rules চেক করুন।");
+            } finally {
+                addBtn.innerHTML = '<i class="fas fa-plus"></i> যোগ করুন';
+                addBtn.disabled = false;
+            }
+        };
+
+        window.renderProducts = (filterCat = 'সব') => {
+            currentFilter = filterCat;
+            let container = document.getElementById('product-container');
+            let filtered = filterCat === 'সব' ? products : products.filter(p => p.category === filterCat);
+            if(filtered.length === 0) return container.innerHTML = `<div class="col-12 text-center mt-4"><h5>পণ্য নেই।</h5></div>`;
+            container.innerHTML = filtered.map(p => `
+                <div class="col-md-3 col-sm-6">
+                    <div class="card product-card shadow-sm h-100">
+                        <img src="${p.img}" class="card-img-top product-img">
+                        <div class="card-body text-center d-flex flex-column">
+                            <h6 class="fw-bold">${p.name}</h6>
+                            <p class="text-success fw-bold fs-5 mb-2">৳ ${p.price}</p>
+                            <button onclick="window.addToCart('${p.id}')" class="btn btn-add-cart mt-auto w-100">কার্টে নিন</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        window.filterProducts = (cat) => window.renderProducts(cat);
+
+        window.addToCart = (id) => {
+            cart.push(products.find(p => p.id === id));
+            localStorage.setItem('smartCart', JSON.stringify(cart));
+            updateCartCount();
+        };
+
+        window.renderCart = () => {
+            let total = 0;
+            document.getElementById('cart-items').innerHTML = cart.map((item, i) => {
+                total += item.price;
+                return `<tr><td class="text-start">${item.name}</td><td>৳${item.price}</td><td><button onclick="window.removeFromCart(${i})" class="btn btn-sm btn-danger">X</button></td></tr>`;
+            }).join('') || `<tr><td colspan="3">কার্ট খালি</td></tr>`;
+            document.getElementById('total-price').innerText = total;
+        };
+
+        window.removeFromCart = (index) => {
+            cart.splice(index, 1);
+            localStorage.setItem('smartCart', JSON.stringify(cart));
+            window.renderCart();
+            updateCartCount();
+        };
+
+        window.submitOrder = async () => {
+            let name = document.getElementById('cName').value;
+            let phone = document.getElementById('cPhone').value;
+            let zone = document.getElementById('cZone').value;
+            let address = document.getElementById('cAddress').value;
+            if(!name || !phone || !zone || !address || cart.length === 0) return alert("সব তথ্য দিন!");
+            let total = cart.reduce((sum, item) => sum + item.price, 0);
+            try {
+                await addDoc(collection(db, "orders"), { name, phone, zone, address, cart, total, timestamp: serverTimestamp() });
+                alert(`ধন্যবাদ! অর্ডার কনফার্ম হয়েছে।`);
+                cart = [];
+                localStorage.removeItem('smartCart');
+                updateCartCount();
+                bootstrap.Modal.getInstance(document.getElementById('cartModal')).hide();
+            } catch(e) { alert("সমস্যা হয়েছে!"); }
+        };
+
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.shiftKey && e.key === 'A') {
+                if (prompt("অ্যাডমিন পাসওয়ার্ড:") === "12345") document.getElementById('admin-panel').style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
